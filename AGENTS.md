@@ -100,3 +100,12 @@ Moving a result to the Trash requires confirmation and a second device-and-inode
 Treat the worktree as user-owned. Keep unrelated edits intact. Do not delete caches, replace the installed app, stop services, or perform release operations unless the task requires that state change.
 
 Update `README.md` for user-visible behavior, `SECURITY.md` for security-boundary changes, and `CHANGELOG.md` for release-facing changes.
+
+## OpenSpec
+
+Specs live in `openspec/specs/<capability>/spec.md`; proposed changes in `openspec/changes/<change>/`. `openspec/config.yaml` holds the rules every change follows. The OpenSpec skills (`/openspec-propose`, `/openspec-apply-change`, `/openspec-archive-change`, …) are in `.claude/skills/` and `.agents/skills/`; the `openspec` CLI does the same from a shell.
+
+- **Spec before code.** A `feat` or `fix` issue that changes behaviour starts with an OpenSpec change (proposal, delta specs, design if needed, tasks) committed on the issue branch before the implementation. Pure refactoring, docs, tooling, CI and dependency bumps don't need one.
+- **Naming.** One change per Plane issue, named `everything-<n>-<slug>` (e.g. `everything-42-export-csv`), matching the branch `<type>/everything-<n>-<slug>` so change, branch and PR line up.
+- **Validate.** `openspec validate <change> --strict` passes before the PR is opened.
+- **Archive on the branch.** When every task is done, run `openspec archive <change> -y` as the last commit on the implementing branch, before the squash-merge, so code and specs land in one commit. Never archive in a separate PR after merge.
