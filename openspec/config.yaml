@@ -11,16 +11,15 @@ context: |
   replaces /Applications/EverythingMac.app and restarts the services, so it
   runs only after an explicit go from the owner or orchestrator.
 
-  Work is tracked in the Plane project EVERYTHING. Branches are named
-  `<type>/everything-<n>-<slug>`; name the OpenSpec change
-  `everything-<n>-<slug>` so change, branch and PR line up.
+  Branches are named `<type>/everything-<n>-<slug>`; name the OpenSpec
+  change `everything-<n>-<slug>` so change, branch and PR line up.
 
   Process boundaries, compatibility boundaries, checks, commits and docs
   updates are in AGENTS.md; they are binding and not repeated here.
 
 rules:
   proposal:
-    - Open with the Plane issue id (EVERYTHING-<n>) and state what is out of scope.
+    - State what is out of scope.
     - Say whether the change touches a compatibility boundary from AGENTS.md (cache layout or magic, exclusion-rule or scope fingerprint, XPC request or reply shape, signing identifiers, launch-agent plists or registration revision), and how existing installs are upgraded.
     - Say whether query syntax changes; if it does, the parser, suggestions, validation messages, README examples and the `query-language` spec change together.
   specs:
