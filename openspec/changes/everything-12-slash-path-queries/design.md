@@ -15,3 +15,7 @@ A query that is only path terms has no positive name terms, so it takes the exis
 ## Testing
 
 `swift test` in IndexCoreTests: parser tests for the plan, engine tests on a small `FileStore` for matching with Match Path off, alongside `/or`, and with `/not`; existing slash-command tests stay green. No installed-build check is needed because the change is pure query logic.
+
+## Engine-internal term queries
+
+The engine used to build per-term queries with `Query(text:)` (structured `path:`/text predicates, `/or` groups, Match Path backslash normalisation, regex literals), which re-ran the parser on already-parsed terms. With slash words now becoming path terms, a re-parsed `/Users` would lose its constraint and match everything. Internal per-term queries are therefore built with `Query(terms:)`, whose plan holds the terms literally and never re-parses them.

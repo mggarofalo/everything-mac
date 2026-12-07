@@ -108,7 +108,25 @@ public struct Query: Sendable {
         self.usesRegularExpression = usesRegularExpression
     }
 
-    public var plan: Plan { QueryParser.parse(self) }
+    /// Already-parsed terms that the engine matches as written. Set only by
+    /// `init(terms:)`, so internal per-term searches never re-run the parser, which
+    /// would read a leading "/" as a path term or a command.
+    private(set) var literalTerms: [String]?
+
+    /// An engine-internal query whose terms are matched literally, never parsed.
+    init(terms: [String], matchPath: Bool = false, caseInsensitive: Bool = true,
+         wholeWord: Bool = false) {
+        self.init(text: terms.joined(separator: " "), matchPath: matchPath,
+                  caseInsensitive: caseInsensitive, wholeWord: wholeWord)
+        literalTerms = terms
+    }
+
+    public var plan: Plan {
+        guard let literalTerms else { return QueryParser.parse(self) }
+        var plan = Plan()
+        plan.termGroups = [literalTerms]
+        return plan
+    }
 
     // Compact compatibility representation used by callers that only need one expression.
     public var expression: Expression {

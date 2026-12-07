@@ -75,4 +75,28 @@ final class SlashPathTermTests: XCTestCase {
         XCTAssertEqual(search("/in /Applications /me"), [])
         XCTAssertEqual(search("/me/Archive /regex ^report"), ids("oldReport"))
     }
+
+    /// Structured queries and engine-internal per-term searches must not re-read a
+    /// leading "/" as a compact path term.
+    func testStructuredSlashValuesKeepTheirConstraint() {
+        XCTAssertEqual(search("path:/Users/me/Archive"), ids("archive", "oldReport"))
+        XCTAssertEqual(search("path:/Users/me/Archive filetype:md"), ids("oldReport"))
+        XCTAssertEqual(search("filetype:md path:/Applications"), ids("xcodeReport"))
+        XCTAssertEqual(search("path:/Applications OR path:/Users/me/Archive"),
+                       ids("applications", "xcode", "xcodeReport", "archive", "oldReport"))
+        XCTAssertEqual(search("/Xcode.app OR invoice", matchPath: true),
+                       ids("xcode", "xcodeReport", "invoice"))
+    }
+
+    func testLeadingBackslashMatchPathTermStaysATerm() {
+        XCTAssertEqual(search(#"\Archive"#, matchPath: true), ids("archive", "oldReport"))
+        XCTAssertEqual(search(#"report \Archive"#, matchPath: true), ids("oldReport"))
+    }
+
+    func testRegexWithLeadingSlashLiteral() {
+        XCTAssertEqual(QueryEngine().search(
+            Query(text: "/Archive/rep", matchPath: true, usesRegularExpression: true),
+            in: store, componentIndex: index
+        ), ids("oldReport"))
+    }
 }
