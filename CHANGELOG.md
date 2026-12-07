@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show `Folder access is unavailable. Choose folders to search.` when none of your selected folders can be read (for example, all were moved, deleted or are on an unmounted drive). Previously the indexer always reported access as available. Whole-disk scope and partly readable selections keep searching and list unavailable paths in Settings > Scope.
 - Search for a pasted path such as `/Users` or `/Applications/Xcode` instead of rejecting it as an unknown command. A word starting with `/` that is not a slash command now matches the full path, whatever the Match Path setting. All slash commands keep working.
 
 ## 0.12.0

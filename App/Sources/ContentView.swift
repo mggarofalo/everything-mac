@@ -133,6 +133,12 @@ struct ContentView: View {
             refreshServicesAfterSettings = false
             refreshAccess(restartServicesIfDenied: shouldRestart)
         }
+        // Live status (a folder lost or regained while the window is open) moves the
+        // access banner between granted and denied; other states belong to refreshAccess.
+        .onChange(of: model.accessAvailable) {
+            guard accessState == .granted || accessState == .denied else { return }
+            accessState = model.accessAvailable ? .granted : .denied
+        }
         .onChange(of: model.focusSearchSignal) {
             guard model.focusSearchWindowNumber == searchWindowNumber else { return }
             searchFocused = true

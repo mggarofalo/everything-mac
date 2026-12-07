@@ -29,10 +29,19 @@ actor SearchClient {
     func startUp(onLiveChange: @escaping @Sendable () -> Void,
                  onProgress: @escaping @Sendable (Int) -> Void,
                  accessGeneration: UInt64) async {
-        self.onLiveChange = onLiveChange
-        self.onProgress = onProgress
+        observeChanges(onLiveChange: onLiveChange, onProgress: onProgress)
         _ = accessGeneration
     }
+
+    /// Index-change callbacks, registered before access is known so that a service
+    /// recovering on its own (a selected folder reappearing) still reaches the app.
+    func observeChanges(onLiveChange: @escaping @Sendable () -> Void,
+                        onProgress: @escaping @Sendable (Int) -> Void) {
+        self.onLiveChange = onLiveChange
+        self.onProgress = onProgress
+    }
+
+    var observesChanges: Bool { onLiveChange != nil }
 
     var totalCount: Int {
         get async { (try? await status().totalCount) ?? 0 }

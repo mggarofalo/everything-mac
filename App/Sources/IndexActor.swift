@@ -109,12 +109,19 @@ actor IndexActor {
 
     var totalCount: Int { store.liveCount }
 
-    func serviceStatus(accessAvailable: Bool = true) -> ServiceStatus {
+    func serviceStatus() -> ServiceStatus {
         ServiceStatus(totalCount: store.liveCount, revision: revision,
-                      scanning: isRescanning, accessAvailable: accessAvailable,
+                      scanning: isRescanning, accessAvailable: hasReadableScope,
                       ready: hasPublishedSnapshot,
                       coverage: IndexCoverage(scope: scopeSettings, issues: accessIssues + scanIssues,
                                               monitoring: monitoringState))
+    }
+
+    /// False only when folders were chosen and none of their grants resolved, so the
+    /// app can ask for folders again. Whole-disk mode and a partly readable or empty
+    /// selection stay available; unreadable paths surface through coverage issues.
+    private var hasReadableScope: Bool {
+        scopeSettings.mode != .selectedFolders || scopeSettings.folders.isEmpty || !scope.roots.isEmpty
     }
 
     func configureAccess(_ resolved: ResolvedIndexAccess) async {

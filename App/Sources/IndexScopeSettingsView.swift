@@ -53,7 +53,7 @@ struct IndexScopeSettingsView: View {
                         }
                     }
                     Button("Open Privacy Settings", action: FullDiskAccess.openSettings)
-                    Button("Retry Access and Rebuild") { model.rebuildIndex() }
+                    Button("Retry Access and Rebuild") { model.retryAccessAndRebuild() }
                 }
             }
             if let error = model.scopeError { Text(error).foregroundStyle(.red) }
