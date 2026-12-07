@@ -68,6 +68,7 @@ final class AppModel: ObservableObject {
     private var accessGeneration: UInt64 = 0
     private var accessRefreshTask: Task<ServiceAccessState, Never>?
     private var restartAfterRefresh = false
+    private var observesIndex = false
 
     init(defaults: UserDefaults = .standard, index: SearchClient = SearchClient()) {
         preferences = defaults
@@ -156,11 +157,24 @@ final class AppModel: ObservableObject {
     }
 
     private func publish(_ status: ServiceStatus) {
+        observeIndexChanges()
         coverage = status.coverage
         if let settings = status.coverage?.scope { scopeSettings = settings }
         updateServiceAccess(status.accessAvailable)
         scanning = status.scanning
         total = status.totalCount
+    }
+
+    private func observeIndexChanges() {
+        guard !observesIndex else { return }
+        observesIndex = true
+        let index = index
+        Task {
+            await index.observeChanges(
+                onLiveChange: { [weak self] in Task { @MainActor in self?.liveRefresh() } },
+                onProgress: { [weak self] count in Task { @MainActor in self?.onScanProgress(count) } }
+            )
+        }
     }
 
     func updateServiceAccess(_ granted: Bool) {
@@ -382,6 +396,18 @@ final class AppModel: ObservableObject {
             scanning = false
             total = await index.totalCount
             await runSearch()
+        }
+    }
+
+    /// Settings > Scope's retry. With no readable folder there is nothing to rebuild
+    /// locally, so ask the indexer to re-resolve its grants and adopt the new status.
+    func retryAccessAndRebuild() {
+        guard !accessAvailable else { rebuildIndex(); return }
+        guard !scanning else { return }
+        maintenanceTask = Task {
+            await index.rescanAll()
+            guard !Task.isCancelled, let status = await index.currentStatus() else { return }
+            publish(status)
         }
     }
 
