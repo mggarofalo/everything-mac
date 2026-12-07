@@ -32,10 +32,13 @@ private enum SlashCommandQueryParser {
             let token = input[index]
             let command = token.lowercased()
             guard Query.slashCommands.contains(command) else {
+                // A filename cannot contain "/", so a slash word that is not a
+                // command can only be a path, such as a pasted "/Users".
                 if token.hasPrefix("/") {
-                    invalidate(&plan, "Unknown command \(token). Type / to see available commands.")
+                    plan.pathTerms.append(token)
+                } else {
+                    plan.termGroups[group].append(token)
                 }
-                plan.termGroups[group].append(token)
                 index += 1
                 continue
             }

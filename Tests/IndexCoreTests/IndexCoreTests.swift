@@ -86,8 +86,8 @@ final class IndexCoreTests: XCTestCase {
                        .regularExpression(#"^handoff\.md$"#))
         XCTAssertEqual(Query(text: "report", usesRegularExpression: true).expression,
                        .regularExpression("report"))
-        XCTAssertEqual(Query(text: "/regexical notes").expression,
-                       .terms(["/regexical", "notes"]))
+        XCTAssertEqual(Query(text: "/regexical notes").expression, .terms(["notes"]))
+        XCTAssertEqual(Query(text: "/regexical notes").plan.pathTerms, ["/regexical"])
         let composed = Query(text: "/filetype md marvel").plan
         XCTAssertEqual(composed.fileTypes, ["md"])
         XCTAssertEqual(composed.termGroups, [["marvel"]])
@@ -197,7 +197,7 @@ final class IndexCoreTests: XCTestCase {
                        [["rx"], ["codex"], ["release"], ["marvel"], []])
         XCTAssertEqual(alternatives.alternativeFileTypes[4], ["md"])
         XCTAssertNotNil(Query(text: "marvel /or").plan.validationMessage)
-        XCTAssertNotNil(Query(text: "/unknown value").plan.validationMessage)
+        XCTAssertNil(Query(text: "/unknown value").plan.validationMessage)
     }
 
     func testComposableSlashCommandSearch() {

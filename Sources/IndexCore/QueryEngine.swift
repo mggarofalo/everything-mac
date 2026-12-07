@@ -461,15 +461,17 @@ public struct QueryEngine: Sendable {
 
     private func matchesPathFilters(_ plan: Query.Plan, id: UInt32, query: Query,
                                     in store: FileStore) -> Bool {
-        guard !plan.directories.isEmpty || !plan.excludedTerms.isEmpty else { return true }
+        guard !plan.directories.isEmpty || !plan.excludedTerms.isEmpty ||
+                !plan.pathTerms.isEmpty else { return true }
         let path = store.path(of: id)
         if !plan.directories.allSatisfy({ isPath(path, within: $0,
                                                  caseInsensitive: query.caseInsensitive) }) {
             return false
         }
-        return !plan.excludedTerms.contains {
-            Glob.matches(pattern: $0, in: path, caseInsensitive: query.caseInsensitive)
+        let pathContains = { (term: String) in
+            Glob.matches(pattern: term, in: path, caseInsensitive: query.caseInsensitive)
         }
+        return plan.pathTerms.allSatisfy(pathContains) && !plan.excludedTerms.contains(where: pathContains)
     }
 
     private func isPath(_ path: String, within directory: String,

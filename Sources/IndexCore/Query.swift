@@ -69,6 +69,9 @@ public struct Query: Sendable {
         public var filterExpression: FilterExpression?
         public var termGroups: [[String]] = [[]]
         public var excludedTerms: [String] = []
+        /// Compact-syntax words starting with `/` that are not commands; each must
+        /// occur in the item's full path, whatever the Match Path setting.
+        public var pathTerms: [String] = []
         public var fileTypes: [String] = []
         public var alternativeFileTypes: [Int: [String]] = [:]
         public var directories: [String] = []
@@ -85,7 +88,7 @@ public struct Query: Sendable {
             hasPositiveTerms || !alternativeFileTypes.isEmpty
         }
         var hasFilters: Bool {
-            !excludedTerms.isEmpty || !fileTypes.isEmpty || !alternativeFileTypes.isEmpty || !directories.isEmpty ||
+            !excludedTerms.isEmpty || !pathTerms.isEmpty || !fileTypes.isEmpty || !alternativeFileTypes.isEmpty || !directories.isEmpty ||
                 !sizes.isEmpty || !modified.isEmpty || kind != nil || regularExpression != nil
         }
     }
@@ -152,7 +155,7 @@ public struct Query: Sendable {
 
 private extension Query.Plan {
     var hasFiltersExceptFileType: Bool {
-        !excludedTerms.isEmpty || !directories.isEmpty || !sizes.isEmpty || !modified.isEmpty ||
+        !excludedTerms.isEmpty || !pathTerms.isEmpty || !directories.isEmpty || !sizes.isEmpty || !modified.isEmpty ||
             kind != nil || limit != nil || regularExpression != nil
     }
 }
