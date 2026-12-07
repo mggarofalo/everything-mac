@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Search for a pasted path such as `/Users` or `/Applications/Xcode` instead of rejecting it as an unknown command. A word starting with `/` that is not a slash command now matches the full path, whatever the Match Path setting. All slash commands keep working.
+
 ## 0.12.0
 
 - Start new installations with selected folders. Add or remove folders in Settings > Scope, or explicitly choose all accessible local volumes. Existing whole-volume installations retain their scope.

@@ -122,10 +122,7 @@ public struct QueryEngine: Sendable {
             return fileTypeSearch(alternativeTypes, in: store, componentIndex: componentIndex,
                                   isCancelled: isCancelled)
         }
-        let groupText = group.map {
-            $0.contains(where: { $0.isWhitespace }) ? "\"\($0)\"" : $0
-        }.joined(separator: " ")
-        let groupQuery = Query(text: groupText, matchPath: query.matchPath,
+        let groupQuery = Query(terms: group, matchPath: query.matchPath,
                                caseInsensitive: query.caseInsensitive,
                                wholeWord: query.wholeWord)
         let textMatches = textSearch(groupQuery, in: store, componentIndex: componentIndex,
@@ -306,12 +303,12 @@ public struct QueryEngine: Sendable {
         }
 
         private func textQuery(_ term: String) -> Query {
-            Query(text: term, matchPath: query.matchPath, caseInsensitive: query.caseInsensitive,
+            Query(terms: [term], matchPath: query.matchPath, caseInsensitive: query.caseInsensitive,
                   wholeWord: query.wholeWord)
         }
 
         private func pathQuery(_ term: String) -> Query {
-            Query(text: term, matchPath: true, caseInsensitive: query.caseInsensitive,
+            Query(terms: [term], matchPath: true, caseInsensitive: query.caseInsensitive,
                   wholeWord: query.wholeWord)
         }
 
@@ -399,8 +396,9 @@ public struct QueryEngine: Sendable {
                             isCancelled: @Sendable () -> Bool) -> [UInt32] {
 
         let normalizedQuery: Query
-        if query.matchPath, query.text.contains("\\") {
-            normalizedQuery = Query(text: query.text.replacingOccurrences(of: "\\", with: "/"),
+        if query.matchPath, query.terms.contains(where: { $0.contains("\\") }) {
+            let terms = query.terms.map { $0.replacingOccurrences(of: "\\", with: "/") }
+            normalizedQuery = Query(terms: terms,
                                     matchPath: true, caseInsensitive: query.caseInsensitive,
                                     wholeWord: query.wholeWord)
         } else {
@@ -461,15 +459,17 @@ public struct QueryEngine: Sendable {
 
     private func matchesPathFilters(_ plan: Query.Plan, id: UInt32, query: Query,
                                     in store: FileStore) -> Bool {
-        guard !plan.directories.isEmpty || !plan.excludedTerms.isEmpty else { return true }
+        guard !plan.directories.isEmpty || !plan.excludedTerms.isEmpty ||
+                !plan.pathTerms.isEmpty else { return true }
         let path = store.path(of: id)
         if !plan.directories.allSatisfy({ isPath(path, within: $0,
                                                  caseInsensitive: query.caseInsensitive) }) {
             return false
         }
-        return !plan.excludedTerms.contains {
-            Glob.matches(pattern: $0, in: path, caseInsensitive: query.caseInsensitive)
+        let pathContains = { (term: String) in
+            Glob.matches(pattern: term, in: path, caseInsensitive: query.caseInsensitive)
         }
+        return plan.pathTerms.allSatisfy(pathContains) && !plan.excludedTerms.contains(where: pathContains)
     }
 
     private func isPath(_ path: String, within directory: String,
@@ -565,7 +565,7 @@ public struct QueryEngine: Sendable {
         guard suffix.count >= 3 else { return nil }
         let suffixText = String(decoding: suffix, as: UTF8.self)
         return componentIndex?.candidates(
-            for: Query(text: suffixText, caseInsensitive: true), in: store,
+            for: Query(terms: [suffixText], caseInsensitive: true), in: store,
             isCancelled: isCancelled
         )
     }
@@ -613,7 +613,7 @@ public struct QueryEngine: Sendable {
         let candidates: [UInt32]?
         if let literal = RegexLiteralExtractor.requiredLiteral(in: pattern), literal.utf8.count >= 3,
            let indexed = componentIndex?.candidates(
-               for: Query(text: literal, matchPath: query.matchPath,
+               for: Query(terms: [literal], matchPath: query.matchPath,
                           caseInsensitive: query.caseInsensitive),
                in: store, isCancelled: isCancelled
            ) {
