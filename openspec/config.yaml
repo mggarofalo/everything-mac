@@ -1,0 +1,41 @@
+schema: spec-driven
+
+context: |
+  EverythingMac is a single-owner macOS app, distributed as a notarised
+  package and DMG on GitHub Releases and updated in place with Sparkle.
+
+  Behaviour that depends on macOS privacy and service state (Full Disk Access,
+  folder grants, SMAppService approval, FSEvents on real volumes, Sparkle
+  updates, the package installer) cannot be proven in CI or by `swift test`.
+  It needs a signed build installed with `./scripts/build-dev.sh`, which
+  replaces /Applications/EverythingMac.app and restarts the services, so it
+  runs only after an explicit go from the owner or orchestrator.
+
+  Branches are named `<type>/everything-<n>-<slug>`; name the OpenSpec
+  change `everything-<n>-<slug>` so change, branch and PR line up.
+
+  Process boundaries, compatibility boundaries, checks, commits and docs
+  updates are in AGENTS.md; they are binding and not repeated here.
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - Say whether the change touches a compatibility boundary from AGENTS.md (cache layout or magic, exclusion-rule or scope fingerprint, XPC request or reply shape, signing identifiers, launch-agent plists or registration revision), and how existing installs are upgraded.
+    - Say whether query syntax changes; if it does, the parser, suggestions, validation messages, README examples and the `query-language` spec change together.
+  specs:
+    - Use a flat layout, `specs/<capability>/spec.md`, named for a durable behaviour (e.g. `live-index-updates`), never for a layer, PR or task.
+    - Quote user-visible strings, error codes, exit statuses, preference keys and limits exactly.
+    - Name the process that owns a behaviour when it is not obvious (app, search service, indexing service or command-line tool).
+  design:
+    - Name the target that owns each new piece (IndexCore, EverythingMac, EverythingMacSearchService, EverythingMacIndexingService, everythingmac, or the installer) and keep scanning, cache and query work in the indexer.
+    - Say how each behaviour is tested - `swift test`, an Xcode test target, or a manual check on an installed build - and why.
+    - For index or search hot paths, state the expected memory and latency effect on a multi-million-record Release build.
+  tasks:
+    - Put refactoring tasks (behaviour unchanged, tests still green) before tasks that change behaviour.
+    - Put tests in the same task as the behaviour they cover.
+    - When behaviour needs an installed signed build, add a separate manual check task that waits for the owner's go before running `./scripts/build-dev.sh`.
+
+operations:
+  archive:
+    guidance:
+      - Archive on the change's branch as the last commit before squash-merge, after every task is done, so code and specs land in one commit; main only accepts PRs, so archiving after merge would need a second PR.
