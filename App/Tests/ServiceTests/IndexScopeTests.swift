@@ -68,6 +68,49 @@ private struct ScopeFixture {
 }
 
 final class IndexScopeServiceTests: XCTestCase {
+    private func accessAvailable(mode: IndexScope.Mode, configured: [String],
+                                 resolved: [String], issues: [ScanIssue] = []) async -> Bool {
+        let actor = IndexActor(store: FileStore(), rules: ExcludeRules(), accessEnabled: false)
+        await actor.configureAccess(ResolvedIndexAccess(
+            revision: 1, scope: IndexScope(mode: mode, roots: resolved),
+            settings: IndexScopeSettings(mode: mode, folders: configured), issues: issues))
+        return await actor.serviceStatus().accessAvailable
+    }
+
+    func testStatusReportsUnavailableOnlyWhenNoSelectedFolderResolves() async {
+        let missing = [ScanIssue(path: "/Users/me/Moved", errorCode: ENOENT),
+                       ScanIssue(path: "/Volumes/Gone", errorCode: ENOENT)]
+        let none = await accessAvailable(mode: .selectedFolders,
+                                         configured: ["/Users/me/Moved", "/Volumes/Gone"],
+                                         resolved: [], issues: missing)
+        XCTAssertFalse(none)
+        let some = await accessAvailable(mode: .selectedFolders,
+                                         configured: ["/Users/me/Documents", "/Volumes/Gone"],
+                                         resolved: ["/Users/me/Documents"], issues: [missing[1]])
+        XCTAssertTrue(some)
+        let empty = await accessAvailable(mode: .selectedFolders, configured: [], resolved: [])
+        XCTAssertTrue(empty)
+        let wholeDisk = await accessAvailable(
+            mode: .localVolumes, configured: [], resolved: [],
+            issues: [ScanIssue(path: "/Users/me/Library/Mail", errorCode: EPERM)])
+        XCTAssertTrue(wholeDisk)
+    }
+
+    func testStatusRecoversWhenAFolderResolvesAgain() async {
+        let actor = IndexActor(store: FileStore(), rules: ExcludeRules(), accessEnabled: false)
+        let settings = IndexScopeSettings(mode: .selectedFolders, folders: ["/Volumes/Backup"])
+        await actor.configureAccess(ResolvedIndexAccess(
+            revision: 1, scope: .empty, settings: settings,
+            issues: [ScanIssue(path: "/Volumes/Backup", errorCode: ENOENT)]))
+        let lost = await actor.serviceStatus().accessAvailable
+        XCTAssertFalse(lost)
+        await actor.configureAccess(ResolvedIndexAccess(
+            revision: 2, scope: IndexScope(mode: .selectedFolders, roots: ["/Volumes/Backup"]),
+            settings: settings, issues: []))
+        let regained = await actor.serviceStatus().accessAvailable
+        XCTAssertTrue(regained)
+    }
+
     func testObservedDenialFencesDetachedSearchAndStagedCache() async throws {
         let fixture = try ScopeFixture()
         defer { fixture.cleanup() }

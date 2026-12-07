@@ -614,11 +614,11 @@ final class IndexActorBoundaryTests: XCTestCase {
         let actor = IndexActor()
         let initialCount = await actor.totalCount
         XCTAssertEqual(initialCount, 0)
-        let status = await actor.serviceStatus(accessAvailable: false)
+        let status = await actor.serviceStatus()
         XCTAssertEqual(status.totalCount, 0)
         XCTAssertEqual(status.revision, 0)
         XCTAssertFalse(status.scanning)
-        XCTAssertFalse(status.accessAvailable)
+        XCTAssertTrue(status.accessAvailable)
         XCTAssertFalse(status.ready)
         let results = await actor.search("", matchPath: false, sort: .name, ascending: true)
         XCTAssertEqual(results, [])
