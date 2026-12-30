@@ -1,15 +1,11 @@
 name: macOS 14 compatibility smoke
 
+# Manual only. GitHub no longer hosts macOS 14 runners (the job is refused with
+# "The configuration 'macos-14-arm64-us-default' is not supported"), so on pull
+# requests this check could only be cancelled, which also stops Renovate from
+# merging. To run it again, point runs-on at a self-hosted macOS 14 machine.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - .github/workflows/macos14-compatibility.yml
-      - scripts/check-macos14-compatibility.sh
-      - App/**
-      - Sources/**
-      - Package.swift
-      - Package.resolved
 
 permissions:
   contents: read
